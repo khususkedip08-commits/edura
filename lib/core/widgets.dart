@@ -1,13 +1,52 @@
+import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'theme.dart';
 
-/// Consistent bordered surface card used across EDURA screens.
+/// Soft atmospheric background inspired by iOS Liquid Glass.
+/// Gives translucent glass cards subtle depth and clarity in both Light and Dark mode.
+class EduraGlassBackground extends StatelessWidget {
+  final Widget child;
+
+  const EduraGlassBackground({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? const [
+                  Color(0xFF060E20),
+                  Color(0xFF0B1C3D),
+                  Color(0xFF0D2550),
+                  Color(0xFF08142B),
+                ]
+              : const [
+                  Color(0xFFEBF2FF),
+                  Color(0xFFF4F8FF),
+                  Color(0xFFE6F0FF),
+                  Color(0xFFF8FAFF),
+                ],
+          stops: const [0.0, 0.35, 0.72, 1.0],
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Clear iOS Liquid Glass surface card used across EDURA screens.
 class EduraCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
   final Color? color;
   final BorderSide? side;
+  final double borderRadius;
+  final double blurSigma;
 
   const EduraCard({
     super.key,
@@ -16,27 +55,77 @@ class EduraCard extends StatelessWidget {
     this.onTap,
     this.color,
     this.side,
+    this.borderRadius = 20,
+    this.blurSigma = 18,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final borderSide = side ?? BorderSide(color: theme.colorScheme.outline, width: 1);
-    final card = Material(
-      color: color ?? theme.cardTheme.color ?? theme.colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: borderSide,
+    final isDark = theme.brightness == Brightness.dark;
+    final radius = BorderRadius.circular(borderRadius);
+
+    final fillColor = color ??
+        (isDark
+            ? Colors.white.withValues(alpha: 0.08)
+            : Colors.white.withValues(alpha: 0.68));
+
+    final borderColor = side?.color ??
+        (isDark
+            ? Colors.white.withValues(alpha: 0.16)
+            : Colors.white.withValues(alpha: 0.85));
+
+    final borderWidth = side?.width ?? 1.1;
+
+    final inner = Container(
+      decoration: BoxDecoration(
+        color: fillColor,
+        borderRadius: radius,
+        border: Border.all(color: borderColor, width: borderWidth),
+        gradient: color == null
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: isDark
+                    ? [
+                        Colors.white.withValues(alpha: 0.12),
+                        Colors.white.withValues(alpha: 0.05),
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: 0.82),
+                        Colors.white.withValues(alpha: 0.56),
+                      ],
+              )
+            : null,
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.25)
+                : EduraColors.navy.withValues(alpha: 0.06),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
-      child: onTap == null
-          ? Padding(padding: padding, child: child)
-          : InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(14),
-              child: Padding(padding: padding, child: child),
-            ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: onTap == null
+            ? Padding(padding: padding, child: child)
+            : InkWell(
+                onTap: onTap,
+                borderRadius: radius,
+                child: Padding(padding: padding, child: child),
+              ),
+      ),
     );
-    return card;
+
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+        child: inner,
+      ),
+    );
   }
 }
 
@@ -64,7 +153,7 @@ class SectionHeader extends StatelessWidget {
             onPressed: onAction,
             style: TextButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.secondary,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
@@ -95,13 +184,17 @@ class EduraBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final bg = backgroundColor ?? scheme.primaryContainer;
+    final bg = backgroundColor ?? scheme.primaryContainer.withValues(alpha: 0.85);
     final fg = textColor ?? scheme.onPrimaryContainer;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.4),
+          width: 0.7,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -146,15 +239,17 @@ class StatTile extends StatelessWidget {
     final color = accent ?? theme.colorScheme.secondary;
     return EduraCard(
       padding: const EdgeInsets.all(14),
+      borderRadius: 18,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 34,
-            height: 34,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(9),
+              color: color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: color.withValues(alpha: 0.25), width: 0.8),
             ),
             child: Icon(icon, size: 18, color: color),
           ),
@@ -209,38 +304,41 @@ class EmptyStateView extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(16),
+        child: EduraCard(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Icon(icon, size: 26, color: theme.colorScheme.onSecondaryContainer),
               ),
-              child: Icon(icon, size: 26, color: theme.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              title,
-              style: theme.textTheme.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              message,
-              style: theme.textTheme.bodySmall,
-              textAlign: TextAlign.center,
-            ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: onAction,
-                child: Text(actionLabel!),
+              const SizedBox(height: 14),
+              Text(
+                title,
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
               ),
+              const SizedBox(height: 6),
+              Text(
+                message,
+                style: theme.textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+              if (actionLabel != null && onAction != null) ...[
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: onAction,
+                  child: Text(actionLabel!),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -286,23 +384,26 @@ class ErrorStateView extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline_rounded, size: 42, color: EduraColors.danger),
-            const SizedBox(height: 12),
-            Text('Terjadi Kendala', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 6),
-            Text(message, style: theme.textTheme.bodySmall, textAlign: TextAlign.center),
-            if (onRetry != null) ...[
-              const SizedBox(height: 14),
-              OutlinedButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Coba Lagi'),
-              ),
+        child: EduraCard(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline_rounded, size: 42, color: EduraColors.danger),
+              const SizedBox(height: 12),
+              Text('Terjadi Kendala', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 6),
+              Text(message, style: theme.textTheme.bodySmall, textAlign: TextAlign.center),
+              if (onRetry != null) ...[
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: onRetry,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Coba Lagi'),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -317,7 +418,7 @@ class EduraLogoMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(size * 0.24),
+      borderRadius: BorderRadius.circular(size * 0.28),
       child: Image.asset(
         'assets/images/edura_logo.png',
         width: size,

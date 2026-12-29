@@ -272,6 +272,131 @@ class EduraRepository {
     await db.delete('users', where: 'id = ?', whereArgs: [targetUserId]);
   }
 
+  /// Promotes a user via the hidden admin portal gesture.
+  Future<void> grantHiddenAdminRole(String userId) async {
+    final db = await _db;
+    await db.update('users', {'role': 'admin'}, where: 'id = ?', whereArgs: [userId]);
+  }
+
+  /// Imports subjects, quizzes, questions, and materials pushed by the EDURA MCP server.
+  Future<({int subjects, int materials, int quizzes, int questions})> importMcpBundle(
+    Map<String, dynamic> bundle,
+  ) async {
+    final db = await _db;
+    final now = DateTime.now().toIso8601String();
+    int subjCount = 0;
+    int matCount = 0;
+    int quizCount = 0;
+    int qCount = 0;
+
+    final subjects = (bundle['subjects'] as List<dynamic>?) ?? [];
+    for (final raw in subjects) {
+      final m = raw as Map<String, dynamic>;
+      final name = (m['name'] as String?)?.trim() ?? '';
+      if (name.isEmpty) continue;
+      final id = (m['id'] as String?)?.trim() ??
+          'subj_${name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_')}';
+      await db.insert(
+        'subjects',
+        {
+          'id': id,
+          'name': name,
+          'category': (m['category'] as String?) ?? 'Umum',
+          'description': (m['description'] as String?) ?? '',
+          'created_at': now,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      subjCount++;
+    }
+
+    final materials = (bundle['materials'] as List<dynamic>?) ?? [];
+    for (final raw in materials) {
+      final m = raw as Map<String, dynamic>;
+      final title = (m['title'] as String?)?.trim() ?? '';
+      final subjectId = (m['subject_id'] as String?)?.trim() ?? '';
+      if (title.isEmpty || subjectId.isEmpty) continue;
+      await db.insert(
+        'learning_materials',
+        {
+          'id': (m['id'] as String?) ?? EduraSecurity.generateId('mat'),
+          'subject_id': subjectId,
+          'education_level': (m['education_level'] as String?) ?? 'SMA',
+          'title': title,
+          'description': (m['description'] as String?) ?? '',
+          'difficulty': (m['difficulty'] as String?) ?? 'Menengah',
+          'content': (m['content'] as String?) ?? '',
+          'summary': (m['summary'] as String?) ?? '',
+          'video_url': m['video_url'] as String?,
+          'practice_question': m['practice_question'] as String?,
+          'practice_explanation': m['practice_explanation'] as String?,
+          'estimated_minutes': (m['estimated_minutes'] as int?) ?? 15,
+          'updated_at': now,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      matCount++;
+    }
+
+    final quizzes = (bundle['quizzes'] as List<dynamic>?) ?? [];
+    for (final raw in quizzes) {
+      final q = raw as Map<String, dynamic>;
+      final title = (q['title'] as String?)?.trim() ?? '';
+      final subjectId = (q['subject_id'] as String?)?.trim() ?? 'subj_matematika';
+      if (title.isEmpty) continue;
+      final quizId = (q['id'] as String?) ?? EduraSecurity.generateId('qz');
+      await db.insert(
+        'quizzes',
+        {
+          'id': quizId,
+          'subject_id': subjectId,
+          'material_id': q['material_id'] as String?,
+          'education_level': (q['education_level'] as String?) ?? 'SMA',
+          'title': title,
+          'description': (q['description'] as String?) ?? '',
+          'difficulty': (q['difficulty'] as String?) ?? 'Menengah',
+          'time_limit_minutes': q['time_limit_minutes'] as int?,
+          'updated_at': now,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      quizCount++;
+
+      final questions = (q['questions'] as List<dynamic>?) ?? [];
+      for (var i = 0; i < questions.length; i++) {
+        final qq = questions[i] as Map<String, dynamic>;
+        final prompt = (qq['prompt'] as String?)?.trim() ?? '';
+        final options = ((qq['options'] as List<dynamic>?) ?? [])
+            .map((e) => e.toString())
+            .where((s) => s.isNotEmpty)
+            .toList();
+        if (prompt.isEmpty || options.length < 2) continue;
+        await db.insert(
+          'quiz_questions',
+          {
+            'id': (qq['id'] as String?) ?? EduraSecurity.generateId('qq'),
+            'quiz_id': quizId,
+            'type': (qq['type'] as String?) ?? 'multiple_choice',
+            'prompt': prompt,
+            'options_json': options.join('||'),
+            'correct_index': ((qq['correct_index'] as int?) ?? 0).clamp(0, options.length - 1),
+            'explanation': (qq['explanation'] as String?) ?? '',
+            'order_index': i,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+        qCount++;
+      }
+    }
+
+    return (
+      subjects: subjCount,
+      materials: matCount,
+      quizzes: quizCount,
+      questions: qCount,
+    );
+  }
+
   // ===================== SUBJECTS =====================
 
   Future<List<Subject>> getSubjects() async {

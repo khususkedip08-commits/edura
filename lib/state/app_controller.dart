@@ -158,6 +158,11 @@ class AppController extends ChangeNotifier {
     await refreshAccount();
   }
 
+  Future<void> grantHiddenAdminAccess(String userId) async {
+    await repository.grantHiddenAdminRole(userId);
+    await refreshAccount();
+  }
+
   Future<void> saveAiConfig(AiTutorConfig config) async {
     _aiConfig = config;
     final prefs = await SharedPreferences.getInstance();

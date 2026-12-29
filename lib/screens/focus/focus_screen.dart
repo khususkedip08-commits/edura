@@ -7,6 +7,7 @@ import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../services/ambient_audio_service.dart';
 import '../../state/app_controller.dart';
+import 'focus_lockdown_screen.dart';
 import 'music_screen.dart';
 
 class FocusScreen extends StatefulWidget {
@@ -436,6 +437,91 @@ class _FocusScreenState extends State<FocusScreen> {
                     ),
                   ],
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Lockdown Focus Mode launcher
+          EduraCard(
+            onTap: () async {
+              final ctrl = TextEditingController(text: 'Belajar & Latihan Soal');
+              final go = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Masuk Mode Fokus Terkunci'),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Anda tidak dapat keluar dari Mode Fokus sampai tugas atau timer selesai. Di dalamnya tersedia menu Musik, Card Memory, dan Soal.',
+                        style: Theme.of(ctx).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: ctrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Tugas Fokus Anda',
+                        ),
+                      ),
+                    ],
+                  ),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Batal')),
+                    FilledButton.icon(
+                      onPressed: () => Navigator.of(ctx).pop(true),
+                      icon: const Icon(Icons.lock_rounded, size: 16),
+                      label: const Text('Mulai & Kunci'),
+                    ),
+                  ],
+                ),
+              );
+              final task = ctrl.text.trim().isEmpty ? 'Sesi Fokus EDURA' : ctrl.text.trim();
+              ctrl.dispose();
+              if (go == true && mounted) {
+                await _audio.stop();
+                _timer?.cancel();
+                setState(() => _isRunning = false);
+                if (!context.mounted) return;
+                await Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => FocusLockdownScreen(
+                      taskTitle: task,
+                      focusMinutes: _focusMinutes,
+                      breakMinutes: _breakMinutes,
+                      initialSound: _ambientSound,
+                    ),
+                  ),
+                );
+                _load();
+              }
+            },
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: EduraColors.blue.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.lock_rounded, color: EduraColors.blue),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Mode Fokus Terkunci', style: theme.textTheme.titleSmall),
+                      Text(
+                        'Terkunci sampai tugas selesai • Musik, Card Memory & Soal di dalam',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.arrow_forward_ios_rounded, size: 16),
               ],
             ),
           ),

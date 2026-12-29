@@ -5,9 +5,10 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../state/app_controller.dart';
-import '../admin/admin_dashboard_screen.dart';
+import '../about/about_screen.dart';
 import '../ai/ai_tutor_screen.dart';
 import '../focus/music_screen.dart';
+import '../mcp/mcp_sync_screen.dart';
 import '../notes/notes_schedule_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -369,21 +370,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       MaterialPageRoute(builder: (_) => const MusicScreen()),
                     ),
                   ),
-                  if (user.isAdmin) ...[
-                    const Divider(),
-                    ListTile(
-                      leading: const Icon(
-                        Icons.admin_panel_settings_outlined,
-                        color: EduraColors.blue,
-                      ),
-                      title: const Text('Panel Administrator'),
-                      subtitle: const Text('Kelola materi, video, kuis & pengguna'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const AdminDashboardScreen()),
-                      ),
+                  const Divider(),
+                  ListTile(
+                    leading: const Icon(Icons.sync_rounded),
+                    title: const Text('Sinkronisasi MCP (Soal & Mapel)'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const McpSyncScreen()),
                     ),
-                  ],
+                  ),
+                  const Divider(),
+                  ListTile(
+                    leading: const Icon(Icons.info_outline_rounded),
+                    title: const Text('Tentang EDURA & Owner'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const AboutScreen()),
+                    ),
+                  ),
                 ],
               ),
             ),

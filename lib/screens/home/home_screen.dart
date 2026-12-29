@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../../state/app_controller.dart';
 import '../admin/admin_dashboard_screen.dart';
 import '../ai/ai_tutor_screen.dart';
+import '../exam/exam_prep_screen.dart';
 import '../focus/music_screen.dart';
 import '../learn/material_detail_screen.dart';
 import '../learn/quiz_screen.dart';
@@ -329,19 +330,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               _ShortcutTile(
-                icon: app.isAdmin
-                    ? Icons.admin_panel_settings_outlined
-                    : Icons.psychology_outlined,
-                label: app.isAdmin ? 'Admin' : 'Ingatan',
-                onTap: () {
-                  if (app.isAdmin) {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const AdminDashboardScreen()),
-                    );
-                  } else {
-                    widget.onNavigateTab(3);
-                  }
-                },
+                icon: Icons.school_outlined,
+                label: 'SNBT & TKA',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ExamPrepScreen()),
+                ),
               ),
             ],
           ),

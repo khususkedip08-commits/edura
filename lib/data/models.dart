@@ -73,6 +73,17 @@ class UserProfile {
       .where((s) => s.isNotEmpty)
       .toList();
 
+  UserProfile copyWithName(String newName) => UserProfile(
+        userId: userId,
+        fullName: newName,
+        photoUrl: photoUrl,
+        educationLevel: educationLevel,
+        interests: interests,
+        dailyStudyGoalMinutes: dailyStudyGoalMinutes,
+        dailyFocusGoalSessions: dailyFocusGoalSessions,
+        updatedAt: DateTime.now().toIso8601String(),
+      );
+
   factory UserProfile.fromMap(Map<String, dynamic> map) => UserProfile(
         userId: map['user_id'] as String,
         fullName: map['full_name'] as String,
